@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fake Call">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Fake Call</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#101114;color:#fff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(180deg,#17191f,#090a0d);padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom)}
+main{max-width:480px;margin:auto;padding:22px 0 35px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+h1{font-size:25px;margin:0}.tag{font-size:12px;color:#b8f4c6;background:#173c26;padding:7px 10px;border-radius:20px}
+.card{background:#202229;border:1px solid #343741;border-radius:22px;padding:18px;margin:14px 0}
+label{display:block;font-size:13px;color:#c6c8d0;margin:13px 0 7px}
+input{width:100%;padding:14px;border-radius:13px;border:1px solid #444854;background:#12141a;color:white;font-size:16px}
+button{border:0;border-radius:15px;padding:14px 16px;font-size:16px;font-weight:650;color:white;background:#343943;width:100%;margin-top:10px}
+button.primary{background:#238b48}button.red{background:#d83c39}button:disabled{opacity:.45}
+.small{font-size:12px;color:#a7aab4;line-height:1.45}.profile{text-align:center;padding:20px 8px}
+.avatar{width:92px;height:92px;border-radius:50%;background:#4b5260;display:grid;place-items:center;margin:0 auto 13px;font-size:38px}
+.name{font-size:29px;font-weight:650}.number{color:#b7bac4;margin-top:6px}
+.hidden{display:none!important}.call{min-height:75vh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9vh 0 5vh;text-align:center}
+.call .avatar{width:112px;height:112px;font-size:46px}.call .name{font-size:32px}
+.callstatus{color:#c2c4cc;margin-top:12px}.actions{display:flex;gap:46px;justify-content:center;width:100%}
+.actions button{width:68px;height:68px;border-radius:50%;padding:0;font-size:24px;margin:0}
+.actions span{display:block;font-size:12px;color:#ddd;margin-top:8px}
+.footer{text-align:center;color:#8f929c;font-size:11px;margin-top:24px}
+.notice{background:#3b3020;border:1px solid #705b30;border-radius:13px;padding:12px;font-size:12px;color:#f4dfb2;line-height:1.4}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+ <div class="top"><h1>Fake Call</h1><span class="tag">Simulador</span></div>
+ <div class="card profile">
+  <div class="avatar">👤</div>
+  <div class="name" id="previewName">Ivette</div>
+  <div class="number" id="previewNumber"></div>
+  <p class="small">Perfil de llamada simulada</p>
+  <button class="primary" id="callNow">Simular llamada ahora</button>
+ </div>
+ <div class="card">
+  <h2 style="font-size:18px;margin:0">Programar llamada</h2>
+  <label for="contactName">Nombre que aparecerá</label><input id="contactName" maxlength="35" value="Ivette">
+  <label for="contactNumber">Número (opcional)</label><input id="contactNumber" maxlength="25" value="">
+  <label for="when">Fecha y hora</label><input id="when" type="datetime-local">
+  <button class="primary" id="schedule">Guardar programación</button>
+  <button id="cancel">Cancelar programación</button>
+  <p class="small" id="scheduleStatus">No hay llamadas programadas.</p>
+ </div>
+ <div class="notice">La simulación solo funciona mientras esta página esté abierta y activa. iOS no permite que esta página genere una llamada real del sistema ni garantiza que se active con el iPhone bloqueado. No se contacta a ningún número.</div>
+ <p class="footer">Fake Call · Demostración visual, no realiza llamadas reales.</p>
+</section>
+<section id="incoming" class="hidden call">
+ <div><div class="small">LLAMADA SIMULADA ENTRANTE</div><div class="avatar">👤</div><div class="name" id="incomingName">Ivette</div><div class="number" id="incomingNumber">787-345-887</div><div class="callstatus">Fake Call · Simulación</div></div>
+ <div class="actions">
+  <div><button class="red" id="decline">✕</button><span>Rechazar</span></div>
+  <div><button class="primary" id="answer">☎</button><span>Aceptar</span></div>
+ </div>
+</section>
+<section id="active" class="hidden call">
+ <div><div class="avatar">👤</div><div class="name" id="activeName">Ivette</div><div class="callstatus">Llamada simulada</div><div style="font-size:24px;margin-top:18px;font-variant-numeric:tabular-nums" id="elapsed">00:00</div></div>
+ <div style="width:100%"><div class="actions" style="gap:18px"><div><button>⌁</button><span>Silencio</span></div><div><button>▦</button><span>Teclado</span></div><div><button>◖</button><span>Altavoz</span></div></div><button class="red" id="end" style="width:68px;height:68px;border-radius:50%;display:block;margin:32px auto 0">✕</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let scheduledTimer=null, elapsedTimer=null, startedAt=0;
+function updateProfile(){
+ const n=$('contactName').value.trim()||'Contacto';
+ const p=$('contactNumber').value.trim();
+ $('previewName').textContent=n; $('previewNumber').textContent=p;
+ $('incomingName').textContent=n; $('incomingNumber').textContent=p;
+ $('activeName').textContent=n;
+}
+function show(id){['home','incoming','active'].forEach(x=>$(x).classList.toggle('hidden',x!==id));}
+function ring(){updateProfile();show('incoming');}
+function finish(){clearInterval(elapsedTimer);show('home');}
+$('contactName').addEventListener('input',updateProfile);
+$('contactNumber').addEventListener('input',updateProfile);
+$('callNow').onclick=ring;
+$('decline').onclick=finish;
+$('answer').onclick=()=>{
+ show('active'); startedAt=Date.now();
+ elapsedTimer=setInterval(()=>{
+  let s=Math.floor((Date.now()-startedAt)/1000);
+  $('elapsed').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+ },500);
+};
+$('end').onclick=finish;
+$('schedule').onclick=()=>{
+ clearTimeout(scheduledTimer);
+ const val=$('when').value, target=new Date(val).getTime(), now=Date.now();
+ if(!val||!Number.isFinite(target)||target<=now){$('scheduleStatus').textContent='Elige una fecha y hora futura.';return;}
+ const ms=target-now;
+ $('scheduleStatus').textContent='Programada para '+new Date(target).toLocaleString()+' (esta página debe permanecer abierta).';
+ scheduledTimer=setTimeout(ring,ms);
+};
+$('cancel').onclick=()=>{clearTimeout(scheduledTimer);scheduledTimer=null;$('scheduleStatus').textContent='Programación cancelada.';};
+const d=new Date(Date.now()+3600000);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+$('when').value=d.toISOString().slice(0,16);
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
